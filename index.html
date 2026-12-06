@@ -319,7 +319,7 @@ input{-webkit-user-select:text;user-select:text;font:inherit}
 </div>
 <script>
 'use strict';
-const VERSION = 'v4';
+const VERSION = 'v5';
 const $ = s => document.querySelector(s);
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -382,7 +382,7 @@ const WINS = 'Beat the computer 1, 3 and 6 times';
 const STAR = {
   memory: { low: 1, k: { 4: [16, 11, 8], 5: [30, 22, 16], 6: [50, 36, 26] }, d: 'Match every card in very few moves' },
   ttt: { t: [1, 3, 6], d: WINS }, four: { t: [1, 3, 6], d: WINS }, dots: { t: [1, 3, 6], d: WINS }, checkers: { t: [1, 3, 6], d: WINS },
-  paddle: { t: [1, 3, 6], d: WINS }, hockey: { t: [1, 3, 6], d: WINS }, ships: { t: [1, 3, 6], d: WINS }, baseball: { t: [1, 3, 6], d: WINS },
+  paddle: { t: [1, 3, 6], d: WINS }, hockey: { t: [1, 3, 6], d: WINS }, ships: { t: [1, 3, 6], d: WINS }, baseball: { t: [1, 3, 6], d: WINS }, pro: { t: [1, 3, 6], d: 'Win 1, 3 and 6 games' },
   snake: { t: [5, 15, 30], d: 'Eat 5, 15 and 30 fruits' }, brick: { t: [200, 600, 1200], d: 'Score 200, 600 and 1,200' },
   bee: { t: [3, 10, 25], d: 'Fly through 3, 10 and 25 gates' }, balloon: { t: [20, 50, 100], d: 'Pop 20, 50 and 100 points' },
   bop: { t: [10, 18, 26], d: 'Bop 10, 18 and 26 in one round' }, derby: { t: [6, 14, 24], d: 'Score 6, 14 and 24 points' },
@@ -396,7 +396,7 @@ const STAR = {
   math: { t: [8, 15, 25], d: 'Get 8, 15 and 25 right in a minute' }, word: { t: [2, 4, 7], d: 'Guess 2, 4 and 7 words in a row' },
   cbn: { t: [1, 4, 10], d: 'Finish 1, 4 and all 10 pictures' }
 };
-const ORDER = ['memory', 'ttt', 'four', 'dots', 'checkers', 'paddle', 'hockey', 'ships', 'square', 'quick', 'dice', 'snake', 'brick', 'bee', 'balloon', 'bop', 'derby', 'baseball', 'golf', 'maze', 'boxes', 'lemonade', 'smash', 'slide', 'lights', 'sudoku', 'wsearch', 'copy', 'math', 'word', 'story', 'doodle', 'pixel', 'cbn'];
+const ORDER = ['memory', 'ttt', 'four', 'dots', 'checkers', 'paddle', 'hockey', 'ships', 'square', 'quick', 'dice', 'snake', 'brick', 'bee', 'balloon', 'bop', 'derby', 'baseball', 'pro', 'golf', 'maze', 'boxes', 'lemonade', 'smash', 'slide', 'lights', 'sudoku', 'wsearch', 'copy', 'math', 'word', 'story', 'doodle', 'pixel', 'cbn'];
 
 /* ---------- game shell ---------- */
 const stage = $('#stage'), statusEl = $('#gStatus');
@@ -1787,6 +1787,313 @@ reg({ id: 'cbn', name: 'Color by Number', icon: '🖍️', color: '#20a39e', sta
   api.on(c.cv, 'pointerdown', e => { down = true; paint(e, true); }); api.on(c.cv, 'pointermove', e => { if (down) paint(e, false); });
   const end = () => { if (down) { down = false; if (!finished) store.set(key, fill); } }; api.on(window, 'pointerup', end); api.on(window, 'pointercancel', end);
   c.redraw = draw; draw();
+} });
+
+/* ---------- Big League Baseball: full games, you bat and pitch ---------- */
+const PRO_TEAMS = [['Bayou Gators', 'GAT', '#1f8a4c'], ['River Rockets', 'RKT', '#d9343f'], ['Mud Dogs', 'MUD', '#8a5a2b'], ['Thunder Hawks', 'HWK', '#2b59c3'], ['Swamp Kings', 'KNG', '#7b3fb8'], ['Steel Bulls', 'BUL', '#566573']];
+const PRO_LAST = ['Carter', 'Diaz', 'Boudreaux', 'Nguyen', 'Smith', 'Landry', 'Johnson', 'Hebert', 'Martinez', 'Brooks', 'Fontenot', 'Walker', 'Kim', 'Reed', 'Bishop', 'Torres', 'Guidry', 'Young', 'Price', 'Cole', 'Ortiz', 'Hayes', 'Bell', 'Ford', 'Stone', 'Rivera', 'Jackson', 'Moore'];
+const PRO_POS = ['the pitcher', 'the catcher', 'first base', 'second base', 'shortstop', 'third base', 'left field', 'center field', 'right field'];
+function proTeam(i) {
+  const tm = PRO_TEAMS[i], ln = shuffle(PRO_LAST.slice()), ini = () => 'ABCDEJKLMRSTW'[rnd(13)] + '. ';
+  let L = []; for (let k = 0; k < 9; k++) L.push({ n: ini() + ln[k], con: 45 + rnd(46), pow: 30 + rnd(61), spd: 40 + rnd(51), ab: 0, h: 0, hr: 0, rbi: 0, bb: 0, so: 0 });
+  L.sort((a, b) => (b.con + b.spd) - (a.con + a.spd)); const bp = L.slice().sort((a, b) => b.pow - a.pow), c3 = bp[0], c4 = bp[1]; L = L.filter(p => p !== c3 && p !== c4); L.splice(2, 0, c3, c4);
+  const mkP = k => ({ n: ini() + ln[k], velo: 86 + rnd(10), ctl: .5 + Math.random() * .5, pc: 0 });
+  return { name: tm[0], ab: tm[1], col: tm[2], L, P: mkP(9), pen: [mkP(10), mkP(11)], bi: 0, hits: 0, line: [], kp: 0, bbp: 0, hrs: 0 };
+}
+reg({ id: 'pro', name: 'Big League Baseball', icon: '🏟️', color: '#14532d', start(api, opt) {
+  if (!opt) return api.menu('How long a game?', [['Quick game · 3 innings', { inn: 3 }], ['6 innings', { inn: 6 }], ['Full game · 9 innings', { inn: 9 }]]);
+  if (opt.team == null) {
+    const m = el('div', { class: 'menu' }, el('h2', { text: 'Pick your team' })), gr = el('div', { class: 'cbp' });
+    PRO_TEAMS.forEach((tm, i) => gr.appendChild(el('button', { class: 'big', style: `background:${tm[2]};color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.35)`, text: tm[0], onclick() { sfx.tap(); api.restart({ inn: opt.inn, team: i }); } })));
+    m.appendChild(gr); api.stage.appendChild(m); const rec = store.get('proRec', [0, 0]); api.status(`Your record: ${rec[0]} wins, ${rec[1]} losses`); return;
+  }
+  const AUTO = store.get('proAuto', 0) | 0, L = api.landscape(), W = L ? 900 : 640, H = L ? 640 : 860, c = api.canvas(W, H), g = c.g;
+  let oi; do { oi = rnd(PRO_TEAMS.length); } while (oi === opt.team);
+  const T = [proTeam(oi), proTeam(opt.team)], S = { inn: 1, half: 0, outs: 0, balls: 0, strikes: 0, bases: [null, null, null], score: [0, 0] };   // T[0] visitors (computer), T[1] home (you)
+  const F = lv(1.5, 1.15, .85), TF = lv(1.9, 1.5, 1.2), ZX = W / 2, ZY = H * .68, ZW = L ? 150 : 140, ZH = L ? 190 : 180, MX = W / 2, MY = H * .40;
+  const PT = [['Fastball', 0], ['Curve', -15], ['Slider', -8], ['Changeup', -11]], BRK = [[0, -10], [-14, 78], [64, 22], [6, 40]];
+  const B = [[0, 0], [63.64, 63.64], [0, 127.28], [-63.64, 63.64]], FP = [[0, 60.5], [0, -6], [62, 88], [32, 148], [-32, 148], [-62, 88], [-150, 255], [0, 310], [150, 255]];
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), fence = r => 325 + 75 * Math.cos(2 * r), R2 = (a, b) => a + Math.random() * (b - a), cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const ord = n => n + ['th', 'st', 'nd', 'rd'][(n % 10 > 3 || (n > 10 && n < 14)) ? 0 : n % 10];
+  let phase = 'banner', t = 0, clock = 0, msg = '', msgT = -9, banner = `Play ball! Top of the 1st · ${T[0].name} batting, you pitch`, over = false;
+  let pitch = null, ptype = 0, target = null, pitchErr = 0, swingFx = null, lastType = -1, lastTxt = '', play = null, paDone = false, hold = 1.2, endAfter = false;
+  const bat = () => T[S.half], fld = () => T[1 - S.half], youBat = () => S.half === 1, batter = () => bat().L[bat().bi % 9];
+  const upd = () => api.status(`${S.half ? '▼' : '▲'}${S.inn} · ${T[0].ab} ${S.score[0]} – ${T[1].ab} ${S.score[1]}`);
+  const say = m => { msg = m; msgT = clock; };
+  function score(n) { if (!n) return; S.score[S.half] += n; const ln = bat().line; ln[S.inn - 1] = (ln[S.inn - 1] || 0) + n; if (S.half === 1 && S.inn >= opt.inn && S.score[1] > S.score[0]) endAfter = true; }
+  function endResult(done, h) { paDone = done; hold = AUTO ? .05 : (h || 1.25); phase = 'result'; t = 0; upd(); }
+  function strike(text, swinging) {
+    S.strikes++;
+    if (S.strikes >= 3) { const b = batter(); b.ab++; b.so++; fld().kp++; S.outs++; say(swinging ? 'Strike three! Struck out swinging' : 'Strike three! Caught looking'); sfx.bad(); endResult(true); }
+    else { say(text); sfx.tap(); endResult(false, .95); }
+  }
+  function ballCall() {
+    S.balls++;
+    if (S.balls >= 4) {
+      const b = batter(); b.bb++; fld().bbp++; let runs = 0;
+      if (S.bases[0]) { if (S.bases[1]) { if (S.bases[2]) runs++; S.bases[2] = S.bases[1]; } S.bases[1] = S.bases[0]; } S.bases[0] = b;
+      b.rbi += runs; score(runs); say('Ball four! Take your base'); sfx.good(); endResult(true);
+    } else { say('Ball'); sfx.tap(); endResult(false, .9); }
+  }
+  function nextPitch() {
+    pitch = null; swingFx = null;
+    if (youBat()) { phase = 'windup'; t = 0; }
+    else {
+      phase = 'select'; t = 0; target = null;
+      if (AUTO) { ptype = pick([0, 0, 0, 1, 2, 3]); const inz = Math.random() < .62; target = { x: ZX + R2(-1, 1) * ZW / 2 * (inz ? .85 : 1.7), y: ZY + R2(-1, 1) * ZH / 2 * (inz ? .85 : 1.6) }; pitchErr = R2(0, .16); phase = 'windup'; }
+    }
+    upd();
+  }
+  function makePitch(type, ex, ey, mph) {
+    const u = (ex - ZX) / (ZW / 2), v = (ey - ZY) / (ZH / 2); fld().P.pc++;
+    pitch = { type, E: { x: ex, y: ey }, T: TF * .42 * 95 / mph, mph, u, v, inZ: Math.abs(u) <= 1.1 && Math.abs(v) <= 1.1, done: false, cpu: null, auto: null, swung: false, missTxt: '' };
+    if (!youBat() || AUTO === 1) pitch.cpu = cpuSwing(pitch);
+    if (youBat() && AUTO === 2) pitch.auto = { go: pitch.inZ || Math.random() < .22, dt: R2(-.09, .09) * F, dx: R2(-40, 40), dy: R2(-40, 40) };
+    lastTxt = `${PT[type][0]} · ${mph} mph`; phase = 'pitch'; t = 0;
+  }
+  function cpuPitch() {
+    const P = fld().P, r = Math.random(), type = r < .5 ? 0 : r < .68 ? 1 : r < .84 ? 2 : 3, pz = lv(.7, .62, .55) + (S.balls === 3 ? .18 : 0) - (S.strikes === 2 && S.balls < 2 ? .15 : 0); let u, v;
+    if (Math.random() < pz) { u = R2(-.92, .92); v = R2(-.92, .92); } else if (Math.random() < .5) { u = (Math.random() < .5 ? -1 : 1) * R2(1.3, 1.9); v = R2(-1.2, 1.2); } else { u = R2(-1.2, 1.2); v = (Math.random() < .35 ? -1 : 1) * R2(1.3, 1.8); }
+    makePitch(type, ZX + u * ZW / 2, ZY + v * ZH / 2, P.velo + PT[type][1] + rnd(3) - 1);
+  }
+  function userPitch(err) {
+    const P = fld().P, fat = Math.max(0, P.pc - 45) * .5, spread = (err * 260 + (1 - P.ctl) * 16 + fat) * lv(.8, 1, 1.15) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
+    makePitch(ptype, target.x + Math.cos(a) * spread, target.y + Math.sin(a) * spread, P.velo + PT[ptype][1] + (err < .06 ? 2 : 0) - (fat > 8 ? 2 : 0)); if (err < .06 && !AUTO) say('Perfect release!');
+  }
+  function cpuSwing(p) {
+    const b = batter(), dc = Math.max(Math.abs(p.u), Math.abs(p.v)), two = S.strikes === 2, mix = lastType >= 0 && p.type !== lastType;
+    let ps = p.inZ ? .68 + (two ? .17 : 0) : Math.max(.03, .29 - .5 * (dc - 1.1)) + (two ? .12 : 0) + (mix ? .07 : 0); if (S.balls === 3 && !two && !p.inZ) ps *= .5;
+    if (Math.random() >= ps) return { swing: false };
+    let q = .2 + b.con / 250 + (1 - Math.min(dc, 1.5)) * .26 + R2(-.27, .27) + (mix ? -.06 : .05) - (p.mph - 84) / 220 + (youBat() ? 0 : lv(-.1, 0, .07)); if (!p.inZ) q -= .16;
+    if (q < .37) return { swing: true, whiff: true };
+    const qq = cl((q - .37) / .55, .05, 1); return { swing: true, whiff: false, ev: 50 + 59 * Math.pow(qq, 1.12) * (.78 + b.pow / 420), la: 10 - p.v * 12 + R2(-26, 34), th: R2(-57, 57) };
+  }
+  function userSwing(x, y) {
+    if (pitch.swung) return; pitch.swung = true; swingFx = { x, y, t: clock };
+    const b = batter(), k = .85 + b.con / 400, tw = .13 * F * k, aw = (L ? 70 : 64) * F * k, dtm = t - pitch.T, ad = Math.hypot(x - pitch.E.x, y - pitch.E.y);
+    if (Math.abs(dtm) > tw || ad > aw) { pitch.missTxt = Math.abs(dtm) > tw ? (dtm < 0 ? 'Too early!' : 'Too late!') : 'Swing and a miss!'; return; }
+    const q = 1 - Math.abs(dtm) / tw * .5 - ad / aw * .5; pitch.done = true;
+    contact(55 + 58 * Math.pow(q, .9) * (.78 + b.pow / 420), 16 + (y - pitch.E.y) / aw * 34 + R2(-6, 6), dtm / tw * 48 + R2(-8, 8));
+  }
+  function contact(ev, la, th) {
+    lastType = pitch.type; sfx.pop();
+    if (Math.abs(th) > 45) { if (S.strikes < 2) S.strikes++; say('Foul ball'); endResult(false, 1); return; }
+    play = simPlay(ev, la, th); phase = 'play'; t = 0;
+  }
+  /* Works out what happens to a batted ball: who fields it, throws, outs, and where every runner ends up. Distances in feet. */
+  function simPlay(ev, la, thDeg) {
+    const b = batter(), r = thDeg * Math.PI / 180, dir = [Math.sin(r), Math.cos(r)], v = ev * 1.467, o0 = S.outs, R = S.bases, rs = p => 22 + p.spd * .07, bt = .35 + 90 / rs(b);
+    const side = thDeg < -15 ? 'left' : thDeg > 15 ? 'right' : 'center', P = { dir, th: thDeg, runs: 0, outs: 0, throws: [], mv: [], text: '', hit: 0, hr: false, fi: -1, fp: null, tf: 0, hang: 0, d: 0, ground: false, nb: [null, null, null], tText: 0, dur: 3 };
+    const tThrow = (from, to, t0) => t0 + .45 + dist(from, B[to % 4]) / 115;
+    const move = (pl, from, to, o) => { o = o || {}; P.mv.push({ pl, from, to, t0: o.t0 || 0, out: !!o.out, tOut: o.tOut || 0, tb: o.tb || 90 / rs(pl) }); if (!o.out) { if (to >= 4) P.runs++; else P.nb[to - 1] = pl; } };
+    const holdAll = () => { for (let i = 0; i < 3; i++) if (R[i]) P.nb[i] = R[i]; };
+    function adv(n, tf) {
+      let third = false;
+      if (R[2]) move(R[2], 3, 4);
+      if (R[1]) { if (n >= 2 || (tf >= 0 && (o0 === 2 || tf > 4.3 || Math.random() < .45))) move(R[1], 2, 4); else { move(R[1], 2, 3); third = true; } }
+      if (R[0]) { if (n >= 3 || (n === 2 && Math.random() < (o0 === 2 ? .7 : .35))) move(R[0], 1, 4); else if (n === 2 || (!third && tf >= 0 && thDeg > 10 && Math.random() < .4)) move(R[0], 1, 3); else move(R[0], 1, 2); }
+      move(b, 0, n);
+    }
+    function fin() {
+      if (P.hit && !P.hr && P.fp) { const to = Math.min(3, P.hit + 1); P.throws.push({ from: P.fp, b: to, t0: P.tf, t1: tThrow(P.fp, to, P.tf) - .1 }); }
+      let end = Math.max(P.tf, P.hang, P.tText); P.throws.forEach(x => { end = Math.max(end, x.t1); }); P.mv.forEach(m => { if (!m.out) end = Math.max(end, Math.min(8, m.t0 + (m.to - m.from) * m.tb)); });
+      P.dur = end + .9; return P;
+    }
+    if (la < 8) {
+      P.ground = true; const vg = v * .75, a = 14, stop = vg * vg / (2 * a), tb = s => (vg - Math.sqrt(Math.max(0, vg * vg - 2 * a * s))) / a; let bestS = 1e9, fi = -1, tf = 0, pt = null; P.vg = vg; P.a = a;
+      [0, 2, 3, 4, 5].forEach(i => { const f = FP[i], s0 = f[0] * dir[0] + f[1] * dir[1]; if (s0 < 8) return; const sp = Math.min(s0, stop), px = [dir[0] * sp, dir[1] * sp], ft = .3 + dist(f, px) / 24, tbb = tb(sp); if (ft <= tbb + .2 && sp < bestS) { bestS = sp; fi = i; tf = Math.max(tbb, ft); pt = px; } });
+      if (fi < 0 && stop < 150) { pt = [dir[0] * stop, dir[1] * stop]; let bd = 1e9; [0, 1, 2, 3, 4, 5].forEach(i => { const d2 = dist(FP[i], pt); if (d2 < bd) { bd = d2; fi = i; } }); tf = Math.max(vg / a, .3 + bd / 24); }
+      if (fi >= 0) {
+        P.fi = fi; P.fp = pt; P.tf = tf; P.d = Math.hypot(pt[0], pt[1]); const t2 = tThrow(pt, 2, tf), t1 = tThrow(pt, 1, tf);
+        if (R[0] && o0 < 2 && t2 < 3.45) {
+          const t1b = tThrow(B[2], 1, t2 + .05); P.throws.push({ from: pt, b: 2, t0: tf + .45, t1: t2 }); move(R[0], 1, 2, { out: true, tOut: t2 });
+          if (t1b < bt) { P.throws.push({ from: B[2], b: 1, t0: t2 + .5, t1: t1b }); move(b, 0, 1, { out: true, tOut: t1b }); P.outs = 2; P.text = 'Double play!'; P.tText = t1b; }
+          else { move(b, 0, 1); P.outs = 1; P.text = 'Force out at second'; P.tText = t2; }
+          if (o0 + P.outs < 3) { if (R[2]) move(R[2], 3, 4); if (R[1]) move(R[1], 2, 3); }
+        } else if (t1 < bt) {
+          P.throws.push({ from: pt, b: 1, t0: tf + .45, t1 }); move(b, 0, 1, { out: true, tOut: t1 }); P.outs = 1; P.text = 'Ground out to ' + PRO_POS[fi]; P.tText = t1;
+          if (o0 + 1 < 3) {
+            const f2 = !!R[0] && !!R[1], f3 = f2 && !!R[2];
+            if (R[2]) { if (f3 || thDeg > -10 || Math.random() < .5) move(R[2], 3, 4); else P.nb[2] = R[2]; }
+            if (R[1]) { if ((f2 || thDeg > 0) && !P.nb[2]) move(R[1], 2, 3); else P.nb[1] = R[1]; }
+            if (R[0]) move(R[0], 1, 2);
+          }
+        } else { P.hit = 1; P.text = 'Infield hit!'; P.tText = bt; adv(1, -1); }
+        return fin();
+      }
+      let bd = 1e9; [6, 7, 8].forEach(i => { const f = FP[i], s0 = cl(f[0] * dir[0] + f[1] * dir[1], 150, 290), px = [dir[0] * s0, dir[1] * s0], d2 = dist(f, px); if (d2 < bd) { bd = d2; P.fi = i; P.fp = px; } });
+      P.d = Math.hypot(P.fp[0], P.fp[1]); P.tf = Math.max(tb(Math.min(P.d, stop)), .35 + bd / 26) + .3; P.hit = P.tf > 6.2 ? 2 : 1;
+      P.text = P.hit === 2 ? 'Grounder into the gap! Double!' : `Ground ball single to ${side}`; P.tText = Math.min(P.tf, 2.2); adv(P.hit, P.tf); return fin();
+    }
+    const lr = Math.min(la, 62) * Math.PI / 180, d = v * v * Math.sin(2 * lr) / 32.2 * .72, hang = Math.max(.45, 2 * v * Math.sin(lr) / 32.2 * .85), land = [dir[0] * d, dir[1] * d]; P.d = d; P.hang = hang; P.fp = land;
+    if (la < 16) {
+      let hit = -1, hs = 0; [0, 2, 3, 4, 5].forEach(i => { const f = FP[i], s0 = f[0] * dir[0] + f[1] * dir[1]; if (hit < 0 && s0 > 20 && s0 < d && Math.abs(f[0] * dir[1] - f[1] * dir[0]) < 7) { hit = i; hs = s0; } });
+      if (hit >= 0 && Math.random() < .75) { P.fi = hit; P.d = hs; P.fp = [dir[0] * hs, dir[1] * hs]; P.hang = P.tf = Math.max(.3, hs / v); move(b, 0, 1, { out: true, tOut: P.tf }); P.outs = 1; P.text = 'Line out to ' + PRO_POS[hit]; P.tText = P.tf; holdAll(); return fin(); }
+    }
+    if (d >= fence(r)) { P.hr = true; P.hit = 4; P.text = (R[0] && R[1] && R[2]) ? 'GRAND SLAM!!! 💥' : 'HOME RUN! 💥'; P.tText = hang * .8; [2, 1, 0].forEach(i => { if (R[i]) move(R[i], i + 1, 4, { tb: 1.5 }); }); move(b, 0, 4, { tb: 1.5 }); return fin(); }
+    let tm = 1e9; FP.forEach((f, i) => { if (i === 1 && d > 45) return; const tt = .35 + dist(f, land) / (i >= 6 ? 27 : 24); if (tt < tm) { tm = tt; P.fi = i; } });
+    if (tm <= hang) {
+      P.tf = hang; move(b, 0, 1, { out: true, tOut: hang }); P.outs = 1; P.text = (la > 45 && d < 170 ? 'Pop out to ' : la < 20 ? 'Line out to ' : 'Fly out to ') + PRO_POS[P.fi]; P.tText = hang;
+      if (o0 < 2) {
+        if (R[2] && d > 230) { move(R[2], 3, 4, { t0: hang }); P.text += ' · sac fly, run scores'; } else if (R[2]) P.nb[2] = R[2];
+        if (R[1] && d > 300 && !P.nb[2]) move(R[1], 2, 3, { t0: hang }); else if (R[1]) P.nb[1] = R[1];
+        if (R[0]) P.nb[0] = R[0];
+      }
+      return fin();
+    }
+    const fz = fence(r); P.tf = tm + .6; P.hit = (P.tf > 7 || (d > .93 * fz && b.spd > 78 && Math.random() < .35)) ? 3 : (P.tf > 4.5 || d > .8 * fz || (Math.abs(thDeg) > 36 && d > 210 && P.tf > 4)) ? 2 : 1;
+    P.text = P.hit === 3 ? 'Triple!!' : P.hit === 2 ? (d > fz - 12 ? 'Off the wall! Double!' : `Double to ${side}!`) : `Single to ${side}`; P.tText = hang; adv(P.hit, P.tf); return fin();
+  }
+  function applyPlay() {
+    const P = play, b = batter(); b.ab++; if (P.hit) { b.h++; bat().hits++; if (P.hr) { b.hr++; bat().hrs++; } } if (P.outs < 2) b.rbi += P.runs;
+    S.outs += P.outs; if (S.outs < 3) S.bases = P.nb; score(P.runs); say(P.text); if (P.hr) sfx.win(); else if (P.hit) sfx.good(); else sfx.bad(); play = null; endResult(true, P.hr ? 1.9 : 1.35);
+  }
+  function afterResult() { if (paDone) { bat().bi++; S.balls = 0; S.strikes = 0; if (endAfter) return endGame(); if (S.outs >= 3) return endHalf(); } nextPitch(); }
+  function endHalf() {
+    const ln = bat().line; ln[S.inn - 1] = ln[S.inn - 1] || 0; S.outs = 0; S.bases = [null, null, null]; lastType = -1;
+    if (S.half === 0) { if (S.inn >= opt.inn && S.score[1] > S.score[0]) return endGame(); S.half = 1; banner = `Bottom of the ${ord(S.inn)} · ${T[1].name} batting. You're up!`; }
+    else { if (S.inn >= opt.inn && (S.score[0] !== S.score[1] || S.inn >= opt.inn + 3)) return endGame(); S.inn++; S.half = 0; banner = `Top of the ${ord(S.inn)} · ${T[0].name} batting, you pitch`; }
+    const f = fld(); if (f.P.pc > 70 && f.pen.length) { f.P = f.pen.shift(); banner += ` · New pitcher: ${f.P.n}`; }
+    phase = 'banner'; t = 0; upd();
+  }
+  function endGame() {
+    over = true; phase = 'done'; const a = S.score[0], h = S.score[1], w = h > a ? 0 : h < a ? 1 : -1, rec = store.get('proRec', [0, 0]); if (!AUTO) { if (w === 0) rec[0]++; else if (w === 1) rec[1]++; store.set('proRec', rec); }
+    if (AUTO) window.__pro = { score: S.score.slice(), hits: [T[0].hits, T[1].hits], k: [T[1].kp, T[0].kp], bb: [T[1].bbp, T[0].bbp], hr: [T[0].hrs, T[1].hrs], inn: S.inn, pc: [T[0].P.pc, T[1].P.pc] };
+    const f = AUTO ? ['', ''] : api.finish(1, w), wt = T[w === 1 ? 0 : 1], mvp = wt.L.slice().sort((x, y) => (y.h * 2 + y.hr * 3 + y.rbi * 1.5) - (x.h * 2 + x.hr * 3 + x.rbi * 1.5))[0];
+    api.over(w === 0 ? `${T[1].name} win! 🎉` : w === 1 ? `${T[0].name} win` : "It's a tie!", `Final: ${T[0].name} ${a}, ${T[1].name} ${h} · Hits ${T[0].hits}–${T[1].hits} · ⭐ ${mvp.n}: ${mvp.h}-for-${mvp.ab}${mvp.hr ? ', ' + mvp.hr + ' HR' : ''}, ${mvp.rbi} RBI · Your record: ${rec[0]}–${rec[1]}`);
+  }
+  api.on(c.cv, 'pointerdown', e => {
+    if (over) return; const p = c.pos(e);
+    if (phase === 'banner') { if (t > .4) t = 99; return; }
+    if (phase === 'select') {
+      if (p.y > H - 76) { const i = Math.floor((p.x - 20) / ((W - 40) / 4)); if (i >= 0 && i < 4) { ptype = i; sfx.tap(); } return; }
+      if (Math.abs(p.x - ZX) <= ZW * .95 && Math.abs(p.y - ZY) <= ZH * .85) { target = { x: p.x, y: p.y }; phase = 'meter'; t = 0; sfx.tap(); } return;
+    }
+    if (phase === 'meter') { pitchErr = Math.abs(t - .8); phase = 'windup'; t = 0; return; }
+    if (phase === 'pitch' && youBat() && !AUTO) userSwing(p.x, p.y);
+  });
+
+  /* ----- drawing: view from behind the plate ----- */
+  const ell = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }, CROWD = ['#e63946', '#ffd23f', '#fff', '#5aa9ff', '#ff9eb5'];
+  function drawPark() {
+    let gr = g.createLinearGradient(0, 0, 0, H * .17); gr.addColorStop(0, '#6ec1ff'); gr.addColorStop(1, '#cdeaff'); g.fillStyle = gr; g.fillRect(0, 0, W, H * .17);
+    g.fillStyle = '#34425e'; g.fillRect(0, H * .17, W, H * .09); for (let i = 0; i < 120; i++) { g.fillStyle = CROWD[i % 5]; g.fillRect((i * 97) % W, H * .176 + ((i * 31) % 100) / 100 * H * .07, 5, 5); }
+    g.fillStyle = '#1e5c33'; g.fillRect(0, H * .26, W, H * .04); g.fillStyle = '#f4d35e'; g.fillRect(0, H * .26, W, 3);
+    gr = g.createLinearGradient(0, H * .3, 0, H); gr.addColorStop(0, '#46a858'); gr.addColorStop(1, '#2f8a43'); g.fillStyle = gr; g.fillRect(0, H * .3, W, H * .7);
+    g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 5; i++) g.fillRect(0, H * (.3 + i * .14), W, H * .07);
+    g.fillStyle = '#c98f5a'; ell(W / 2, H * .47, W * .36, H * .08); ell(W / 2, H * .97, W * .55, H * .2);
+    g.fillStyle = '#d9aa78'; ell(MX, MY + 8, 60, 15); g.fillStyle = '#fff'; g.fillRect(MX - 10, MY + 5, 20, 4);
+    const py = H * .945; g.beginPath(); g.moveTo(W / 2 - 46, py - 14); g.lineTo(W / 2 + 46, py - 14); g.lineTo(W / 2 + 46, py + 4); g.lineTo(W / 2, py + 26); g.lineTo(W / 2 - 46, py + 4); g.closePath(); g.fill();
+  }
+  function drawPitcher() {
+    const col = fld().col, x = MX, y = MY + 6; let a = -1.9;
+    if (phase === 'windup') a = -1.9 + Math.sin(Math.min(1, t / (youBat() ? 1.05 : .55)) * Math.PI) * 2.6; else if (phase === 'pitch') a = .9;
+    g.strokeStyle = '#e8e8ee'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 6, y - 22); g.lineTo(x - 9, y); g.moveTo(x + 6, y - 22); g.lineTo(x + 10, y); g.stroke();
+    g.fillStyle = col; rr(g, x - 12, y - 52, 24, 32, 8); g.fill(); g.fillStyle = '#ffd9b3'; g.beginPath(); g.arc(x, y - 61, 9, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y - 64, 9, Math.PI, 0); g.fill();
+    g.strokeStyle = col; g.lineWidth = 6; g.beginPath(); g.moveTo(x + 10, y - 46); g.lineTo(x + 10 + Math.cos(a) * 22, y - 46 + Math.sin(a) * 22); g.stroke();
+  }
+  function drawBatter() {
+    const col = bat().col, x = ZX - ZW / 2 - (L ? 96 : 78), y = H * .99, sw = swingFx ? cl((clock - swingFx.t) / .16, 0, 1) : 0, a = -2.1 + sw * 2.9;
+    g.fillStyle = '#e8e8ee'; rr(g, x - 26, y - 150, 24, 150, 10); g.fill(); rr(g, x + 6, y - 150, 24, 150, 10); g.fill();
+    g.fillStyle = col; rr(g, x - 34, y - 270, 72, 136, 22); g.fill(); g.fillStyle = '#ffd9b3'; g.beginPath(); g.arc(x + 4, y - 300, 30, 0, 7); g.fill();
+    g.fillStyle = '#1b1f4b'; g.beginPath(); g.arc(x + 4, y - 306, 31, Math.PI * .95, Math.PI * 2.05); g.fill(); g.fillRect(x + 20, y - 310, 24, 8);
+    g.save(); g.translate(x + 46, y - 236); g.rotate(a); g.strokeStyle = '#b97a3c'; g.lineWidth = 13; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(L ? 150 : 132, 0); g.stroke(); g.strokeStyle = '#ffd9b3'; g.lineWidth = 15; g.beginPath(); g.moveTo(-4, 0); g.lineTo(12, 0); g.stroke(); g.restore();
+  }
+  function ballAt(k) { const p = pitch, ke = Math.pow(k, 1.35), br = BRK[p.type], sx = MX + 12, sy = MY - 44; return { x: sx + (p.E.x - br[0] - sx) * ke + br[0] * ke * ke, y: sy + (p.E.y - br[1] - sy) * ke + br[1] * ke * ke, r: 4 + (L ? 19 : 17) * Math.pow(ke, 1.4) }; }
+  function hud() {
+    g.fillStyle = 'rgba(10,14,40,.85)'; rr(g, 10, 10, 244, 78, 12); g.fill(); g.textBaseline = 'middle'; g.font = '800 20px sans-serif';
+    [0, 1].forEach(i => { const y = 31 + i * 30; g.fillStyle = T[i].col; g.fillRect(20, y - 10, 8, 20); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(T[i].ab, 36, y); g.textAlign = 'right'; g.fillText(S.score[i], 114, y); });
+    g.textAlign = 'left'; g.fillStyle = '#ffd23f'; g.fillText((S.half ? '▼' : '▲') + ' ' + S.inn, 128, 31); g.fillStyle = '#fff'; g.font = '700 18px sans-serif'; g.fillText(S.balls + '-' + S.strikes, 128, 61);
+    for (let i = 0; i < 3; i++) { g.fillStyle = i < S.outs ? '#ff4d5e' : 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(170 + i * 13, 61, 5, 0, 7); g.fill(); }
+    [[229, 38, 0], [215, 24, 1], [201, 38, 2]].forEach(q => { g.save(); g.translate(q[0], q[1]); g.rotate(Math.PI / 4); g.fillStyle = S.bases[q[2]] ? '#ffd23f' : 'rgba(255,255,255,.25)'; g.fillRect(-7, -7, 14, 14); g.restore(); });
+    if (phase === 'done') return; const b = batter(), p = fld().P, l1 = `At bat: ${b.n} (${b.h}-${b.ab})`, l2 = `Pitching: ${p.n} · ${p.pc} pitches`;
+    g.font = '700 16px sans-serif'; const w = Math.max(g.measureText(l1).width, g.measureText(l2).width) + 24; g.fillStyle = 'rgba(10,14,40,.85)'; rr(g, W - w - 10, 10, w, 56, 12); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(l1, W - 22, 28); g.fillStyle = '#c9cffb'; g.fillText(l2, W - 22, 50);
+    if (lastTxt) { g.textAlign = 'left'; const w2 = g.measureText(lastTxt).width + 20; g.fillStyle = 'rgba(10,14,40,.7)'; rr(g, 10, 94, w2, 28, 10); g.fill(); g.fillStyle = '#ffe27a'; g.fillText(lastTxt, 20, 109); }
+  }
+  function bigText(txt, y, alpha) { g.globalAlpha = alpha; g.font = '800 ' + (txt.length > 26 ? 28 : txt.length > 16 ? 38 : 52) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#10143a'; g.strokeText(txt, W / 2, y); g.fillStyle = '#fff'; g.fillText(txt, W / 2, y); g.globalAlpha = 1; }
+  function drawPitchView() {
+    drawPark(); drawPitcher();
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.strokeRect(ZX - ZW / 2, ZY - ZH / 2, ZW, ZH);
+    if (phase === 'select' || phase === 'meter') {
+      g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.beginPath(); for (let i = 1; i < 3; i++) { g.moveTo(ZX - ZW / 2 + ZW * i / 3, ZY - ZH / 2); g.lineTo(ZX - ZW / 2 + ZW * i / 3, ZY + ZH / 2); g.moveTo(ZX - ZW / 2, ZY - ZH / 2 + ZH * i / 3); g.lineTo(ZX + ZW / 2, ZY - ZH / 2 + ZH * i / 3); } g.stroke();
+      if (target) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(target.x, target.y, 7, 0, 7); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 5; g.beginPath(); g.arc(target.x, target.y, 12 + Math.abs(t - .8) * 95, 0, 7); g.stroke(); }
+      bigText(phase === 'meter' ? 'Tap when the ring is smallest!' : 'Pick a pitch, then tap where to throw it', H * .31, 1);
+    }
+    drawBatter();
+    if (phase === 'select' || phase === 'meter') {
+      const bw = (W - 40) / 4; g.font = '800 ' + (L ? 22 : 18) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      PT.forEach((p, i) => { g.fillStyle = i === ptype ? '#ffd23f' : 'rgba(255,255,255,.94)'; rr(g, 24 + i * bw, H - 68, bw - 8, 54, 14); g.fill(); g.fillStyle = '#1b1f4b'; g.fillText(p[0], 20 + i * bw + bw / 2, H - 41); });
+    }
+    if (phase === 'pitch') {
+      const p = pitch, k = Math.min(1.12, t / p.T);
+      if (youBat() && k > lv(.3, .62, 9) && k < 1) { g.strokeStyle = 'rgba(255,226,122,.75)'; g.lineWidth = 3; g.beginPath(); g.arc(p.E.x, p.E.y, 16, 0, 7); g.stroke(); }
+      if (!(p.done && play)) { const q = ballAt(k); g.fillStyle = 'rgba(0,0,0,.18)'; ell(q.x, H * .93 - (1 - Math.min(1, k)) * H * .44, q.r, q.r * .35); g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); g.strokeStyle = '#e63946'; g.lineWidth = Math.max(1, q.r * .12); g.beginPath(); g.arc(q.x - q.r * .9, q.y, q.r, -.7, .7); g.stroke(); g.beginPath(); g.arc(q.x + q.r * .9, q.y, q.r, Math.PI - .7, Math.PI + .7); g.stroke(); }
+    }
+    if (swingFx && clock - swingFx.t < .3 && youBat()) { const a = (clock - swingFx.t) / .3; g.strokeStyle = `rgba(255,255,255,${1 - a})`; g.lineWidth = 5; g.beginPath(); g.arc(swingFx.x, swingFx.y, 14 + a * 34, 0, 7); g.stroke(); }
+    if (youBat() && S.inn === 1 && bat().bi === 0 && S.balls + S.strikes === 0 && (phase === 'windup' || phase === 'pitch')) bigText('Tap right on the ball as it crosses the plate', H * .31, 1);
+  }
+  /* ----- drawing: the field from above, for balls in play ----- */
+  const sc = Math.min(W / 520, (H - 70) / 450), HX = W / 2, HY = Math.min(H - 34, H / 2 + 225 * sc), fx = x => HX + x * sc, fy = y => HY - y * sc;
+  function drawFieldView(tp) {
+    const P = play; g.fillStyle = '#2f8a43'; g.fillRect(0, 0, W, H);
+    g.beginPath(); g.moveTo(fx(0), fy(0)); for (let a = -45; a <= 45; a += 3) { const r = a * Math.PI / 180, f = fence(r); g.lineTo(fx(Math.sin(r) * f), fy(Math.cos(r) * f)); } g.closePath(); g.fillStyle = '#46a858'; g.fill();
+    g.beginPath(); for (let a = -45; a <= 45; a += 3) { const r = a * Math.PI / 180, f = fence(r); g.lineTo(fx(Math.sin(r) * f), fy(Math.cos(r) * f)); } g.strokeStyle = '#f4d35e'; g.lineWidth = 5; g.stroke();
+    g.fillStyle = '#c98f5a'; g.beginPath(); g.arc(fx(0), fy(72), 98 * sc, 0, 7); g.fill();
+    g.fillStyle = '#46a858'; g.beginPath(); [[0, 12], [52, 64], [0, 116], [-52, 64]].forEach((q, i) => { if (i) g.lineTo(fx(q[0]), fy(q[1])); else g.moveTo(fx(q[0]), fy(q[1])); }); g.closePath(); g.fill();
+    g.fillStyle = '#c98f5a'; g.beginPath(); g.arc(fx(0), fy(60.5), 9 * sc, 0, 7); g.fill(); g.beginPath(); g.arc(fx(0), fy(0), 13 * sc, 0, 7); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(fx(0), fy(0)); g.lineTo(fx(-230), fy(230)); g.moveTo(fx(0), fy(0)); g.lineTo(fx(230), fy(230)); g.stroke();
+    g.fillStyle = '#fff'; B.forEach(q => { g.save(); g.translate(fx(q[0]), fy(q[1])); g.rotate(Math.PI / 4); g.fillRect(-5, -5, 10, 10); g.restore(); });
+    const cover = { 2: B[1], 5: B[3] }; cover[P.th < 0 ? 3 : 4] = B[2];
+    FP.forEach((f, i) => {
+      let x = f[0], y = f[1];
+      if (i === P.fi && P.fp) { const k = cl((tp - .2) / Math.max(.3, P.tf - .2), 0, 1); x += (P.fp[0] - x) * k; y += (P.fp[1] - y) * k; }
+      else if (cover[i]) { const k = cl(tp / 1.2, 0, 1); x += (cover[i][0] - x) * k; y += (cover[i][1] - y) * k; }
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(fx(x), fy(y), 9, 0, 7); g.fill(); g.fillStyle = fld().col; g.beginPath(); g.arc(fx(x), fy(y), 7, 0, 7); g.fill();
+    });
+    const dot = (q, col) => { g.fillStyle = '#10143a'; g.beginPath(); g.arc(fx(q[0]), fy(q[1]), 9, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(fx(q[0]), fy(q[1]), 6.5, 0, 7); g.fill(); };
+    S.bases.forEach((pl, i) => { if (pl && !P.mv.some(m => m.pl === pl)) dot(B[i + 1], bat().col); });
+    P.mv.forEach(m => {
+      if (m.out && tp >= m.tOut) { if (tp - m.tOut < 1) { g.font = '800 20px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ff4d5e'; const q = B[m.to % 4]; g.fillText('OUT', fx(q[0]), fy(q[1]) - 18); } return; }
+      const p = cl((tp - m.t0) / m.tb, 0, m.to - m.from); if (m.to >= 4 && p >= m.to - m.from) return;
+      const i0 = m.from + Math.floor(p), fr = p - Math.floor(p), a = B[i0 % 4], b2 = B[(i0 + 1) % 4]; dot([a[0] + (b2[0] - a[0]) * fr, a[1] + (b2[1] - a[1]) * fr], bat().col);
+    });
+    let bx, by, bh = 0, th = null; P.throws.forEach(x => { if (tp >= x.t0) th = x; });
+    if (th) { const k = cl((tp - th.t0) / Math.max(.05, th.t1 - th.t0), 0, 1), q = B[th.b % 4]; bx = th.from[0] + (q[0] - th.from[0]) * k; by = th.from[1] + (q[1] - th.from[1]) * k; bh = Math.sin(k * Math.PI) * 8; }
+    else if (P.ground) { const tt = Math.min(tp, P.vg / P.a), s = tp >= P.tf ? P.d : Math.min(P.vg * tt - .5 * P.a * tt * tt, P.d); bx = P.dir[0] * s; by = P.dir[1] * s; }
+    else { const k = P.hr ? Math.min(1.3, tp / P.hang) : Math.min(1, tp / P.hang); bx = P.dir[0] * P.d * k; by = P.dir[1] * P.d * k; bh = Math.max(0, 4 * k * (1 - k)) * P.hang * P.hang * 4; }
+    g.fillStyle = 'rgba(0,0,0,.28)'; ell(fx(bx), fy(by), 5, 3); g.fillStyle = '#fff'; g.beginPath(); g.arc(fx(bx), fy(by) - bh * sc * .55, 4.5 + bh * .035, 0, 7); g.fill();
+    if (tp >= P.tText) bigText(P.text, H * .2, 1);
+  }
+  function draw() {
+    if (phase === 'play' && play) drawFieldView(t * 1.25); else drawPitchView();
+    hud();
+    if (phase === 'result' || phase === 'pitch' || phase === 'windup') { const age = clock - msgT; if (age < 1.5) bigText(msg, H * .24, Math.min(1, (1.5 - age) * 3)); }
+    if (phase === 'banner') {
+      g.fillStyle = 'rgba(10,14,40,.8)'; g.fillRect(0, H * .3, W, H * .34); const parts = banner.split(' · '); bigText(parts[0], H * .39, 1);
+      g.font = '700 22px sans-serif'; g.fillStyle = '#ffe27a'; g.textAlign = 'center'; parts.slice(1).forEach((s, i) => g.fillText(s, W / 2, H * .47 + i * 30));
+      g.fillStyle = '#fff'; g.font = '800 26px sans-serif'; g.fillText(`${T[0].name} ${S.score[0]}   ·   ${T[1].name} ${S.score[1]}`, W / 2, H * .58);
+    }
+  }
+  upd();
+  let frame = 0;
+  api.loop(dt => {
+    if (AUTO) dt *= 12; clock += dt; t += dt;
+    if (!over) {
+      if (phase === 'banner') { if (t > (AUTO ? .1 : 2.6)) nextPitch(); }
+      else if (phase === 'meter') { if (t > 1.3) { pitchErr = .5; phase = 'windup'; t = 0; } }
+      else if (phase === 'windup') { if (t > (AUTO ? .05 : youBat() ? 1.05 : .55)) { if (youBat()) cpuPitch(); else userPitch(pitchErr); } }
+      else if (phase === 'pitch') {
+        const p = pitch;
+        if (p.auto && p.auto.go && !p.swung && t >= p.T + p.auto.dt) userSwing(p.E.x + p.auto.dx, p.E.y + p.auto.dy);
+        if (phase === 'pitch' && p.cpu && !p.done && t >= p.T) { p.done = true; lastType = p.type; if (p.cpu.swing) { swingFx = { x: p.E.x, y: p.E.y, t: clock }; if (p.cpu.whiff) strike('Swing and a miss!', true); else contact(p.cpu.ev, p.cpu.la, p.cpu.th); } }
+        if (phase === 'pitch' && t > p.T + .3) { lastType = p.type; if (p.swung) strike(p.missTxt, true); else if (p.inZ) strike('Strike!', false); else ballCall(); }
+      }
+      else if (phase === 'play') { if (t * 1.25 > (AUTO ? 0 : play.dur)) applyPlay(); }
+      else if (phase === 'result') { if (t > hold) afterResult(); }
+    }
+    if (api.stage.dataset.ph !== phase) api.stage.dataset.ph = phase;
+    if (!AUTO || ++frame % 20 === 0) draw();
+  });
 } });
 
 /* ---------- Word Search ---------- */
