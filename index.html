@@ -261,6 +261,31 @@ input{-webkit-user-select:text;user-select:text;font:inherit}
 .sty .txt{font-size:calc(var(--u)*4.6);line-height:1.55;max-width:calc(var(--u)*120);margin:0 0 calc(var(--u)*3);font-weight:600}
 .sty .txt b{color:#ffd23f;text-decoration:underline}
 
+/* v3: 2-4 player games */
+.names{flex-wrap:wrap}
+.names input{flex:1 1 40%;margin:4px 5px}
+.lrow .ls{letter-spacing:1px}
+.big.off{opacity:.4}
+.qt{position:absolute;left:0;top:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}
+.qt.n3 button:nth-child(3){grid-column:1 / span 2}
+.qt button{border-radius:26px;font-size:calc(var(--u)*5.5);font-weight:800;white-space:pre-line;line-height:1.5;color:#1b1f4b;padding:0}
+.qt .lk{opacity:.3}
+.qsig{position:absolute;left:50%;top:50%;width:calc(var(--u)*34);height:calc(var(--u)*34);margin:calc(var(--u)*-17) 0 0 calc(var(--u)*-17);border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*19);line-height:1;pointer-events:none;box-shadow:0 0 0 calc(var(--u)*1.4) #1b1f4b}
+.qsig.go{box-shadow:0 0 0 calc(var(--u)*2.2) #2fbf71,0 0 calc(var(--u)*8) #2fbf71}
+.qtgt{position:absolute;left:50%;top:50%;transform:translate(-50%,calc(var(--u)*-27));background:#1b1f4b;color:#fff;font-size:calc(var(--u)*4);font-weight:800;padding:calc(var(--u)*1.2) calc(var(--u)*3.5);border-radius:99px;white-space:nowrap;pointer-events:none}
+.dice{display:flex;flex-direction:column;align-items:center}
+.dsc{display:flex}
+.dp{width:calc(var(--u)*21);margin:0 calc(var(--u)*1);padding:calc(var(--u)*1.4) 0;border-radius:calc(var(--u)*2.6);border:calc(var(--u)*.9) solid;display:flex;flex-direction:column;align-items:center;opacity:.6}
+.dp.act{opacity:1;background:rgba(255,255,255,.14);transform:scale(1.07)}
+.dp b{font-size:calc(var(--u)*3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp span{font-size:calc(var(--u)*8);font-weight:800;color:#ffd23f;line-height:1.1}
+.die{width:calc(var(--u)*30);height:calc(var(--u)*30);margin:calc(var(--u)*4) 0 calc(var(--u)*2);background:#fff;border-radius:calc(var(--u)*5);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:calc(var(--u)*3.5)}
+.die i{border-radius:50%;margin:16%}
+.die .on{background:#1b1f4b}
+.dinfo{font-size:calc(var(--u)*4.2);font-weight:700;color:#ffe27a;margin-bottom:calc(var(--u)*2.5);text-align:center}
+.dbt{display:flex}
+.dbt .big{min-width:calc(var(--u)*38);margin:0 calc(var(--u)*1.5)}
+
 </style>
 </head>
 <body>
@@ -288,7 +313,7 @@ input{-webkit-user-select:text;user-select:text;font:inherit}
 </div>
 <script>
 'use strict';
-const VERSION = 'v2';
+const VERSION = 'v3';
 const $ = s => document.querySelector(s);
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -343,7 +368,7 @@ const lv = (a, b, c) => [a, b, c][LEVEL];
 const LVN = ['🟢 Easy', '🟡 Medium', '🔴 Hard'];
 const stars = store.get('stars', {});
 const totalStars = () => Object.keys(stars).reduce((a, k) => a + (stars[k] || 0), 0);
-const names = store.get('names', ['Player 1', 'Player 2']);
+const names = store.get('names', []); for (let i = 0; i < 4; i++) if (!names[i]) names[i] = 'Player ' + (i + 1);
 const tally = store.get('tally', {});
 let match = store.get('match', null);
 const WINS = 'Beat the computer 1, 3 and 6 times';
@@ -364,7 +389,7 @@ const STAR = {
   wsearch: { t: [1, 3, 6], d: 'Finish 1, 3 and 6 puzzles' }, copy: { t: [4, 8, 12], d: 'Copy 4, 8 and 12 in a row' },
   math: { t: [8, 15, 25], d: 'Get 8, 15 and 25 right in a minute' }, word: { t: [2, 4, 7], d: 'Guess 2, 4 and 7 words in a row' }
 };
-const ORDER = ['memory', 'ttt', 'four', 'dots', 'checkers', 'paddle', 'hockey', 'ships', 'snake', 'brick', 'bee', 'balloon', 'bop', 'derby', 'baseball', 'golf', 'maze', 'boxes', 'lemonade', 'smash', 'slide', 'lights', 'sudoku', 'wsearch', 'copy', 'math', 'word', 'story', 'doodle', 'pixel'];
+const ORDER = ['memory', 'ttt', 'four', 'dots', 'checkers', 'paddle', 'hockey', 'ships', 'square', 'quick', 'dice', 'snake', 'brick', 'bee', 'balloon', 'bop', 'derby', 'baseball', 'golf', 'maze', 'boxes', 'lemonade', 'smash', 'slide', 'lights', 'sudoku', 'wsearch', 'copy', 'math', 'word', 'story', 'doodle', 'pixel'];
 
 /* ---------- game shell ---------- */
 const stage = $('#stage'), statusEl = $('#gStatus');
@@ -428,6 +453,10 @@ function startGame(game, opt) {
       }
       return [title, sub];
     },
+    finishN(w, n) {                                           // 2-4 player games: w = winner's seat
+      sfx.win(); const t = tally[game.id] || (tally[game.id] = []); for (let i = 0; i < 4; i++) t[i] = t[i] || 0; t[w]++; store.set('tally', tally);
+      return [names[w] + ' wins! 🎉', 'Wins: ' + names.slice(0, n).map((nm, i) => nm + ' ' + t[i]).join(' · ')];
+    },
     over(title, sub, o) {
       if (c.dead || c.over) return; c.over = true; o = o || {};
       const after = totalStars(), opened = GAMES.filter(g => g.lock && c.before < g.lock && after >= g.lock).map(g => g.icon + ' ' + g.name);
@@ -485,7 +514,7 @@ function renderHome() {
     } },
       el('span', { class: 'ic', text: lk ? '🔒' : g.icon }), el('span', { class: 'nm', text: g.name }),
       lk ? el('span', { class: 'st', text: `Earn ${g.lock - total} more ⭐` }) : (STAR[g.id] ? el('span', { class: 'st', text: '★'.repeat(n) + '☆'.repeat(3 - n) }) : null),
-      g.two ? el('span', { class: 'pp', text: '1–2 players' }) : null));
+      g.four ? el('span', { class: 'pp', text: '2–4 players' }) : g.two ? el('span', { class: 'pp', text: '1–2 players' }) : null));
   });
   $('#bStars').textContent = '⭐ ' + total + ' Trophies';
   $('#bLevel').textContent = LVN[LEVEL];
@@ -1297,7 +1326,7 @@ reg({ id: 'boxes', name: 'Box Pusher', icon: '📦', color: '#b5651d', start(api
 } });
 
 /* ---------- Lemonade Stand ---------- */
-reg({ id: 'lemonade', name: 'Lemonade Stand', icon: '🍋', color: '#d99a00', lock: 15, start(api) {
+reg({ id: 'lemonade', name: 'Lemonade Stand', icon: '🍋', color: '#d99a00', start(api) {
   const DAYS = 12, CUP = 20, WX = [{ e: '☀️', n: 'hot', b: 60, f: 1.2 }, { e: '⛅', n: 'warm', b: 42, f: 1 }, { e: '☁️', n: 'cloudy', b: 26, f: .85 }, { e: '🌧️', n: 'rainy', b: 10, f: .7 }];
   const UP = [{ k: 'sign', e: '🪧', n: 'Big sign', c: 2000, d: '+25% customers' }, { k: 'ice', e: '🧊', n: 'Ice machine', c: 3000, d: '+30% on hot and warm days' }, { k: 'cookie', e: '🍪', n: 'Cookies', c: 4000, d: '+25¢ from every customer' }, { k: 'stand', e: '🏪', n: 'Second stand', c: 8000, d: '+60% customers' }];
   const own = {}, cash = c => (c < 0 ? '−$' : '$') + (Math.abs(c) / 100).toFixed(2);
@@ -1407,7 +1436,7 @@ reg({ id: 'checkers', name: 'Checkers', icon: '🏁', color: '#c0392b', two: tru
 } });
 
 /* ---------- Air Hockey ---------- */
-reg({ id: 'hockey', name: 'Air Hockey', icon: '🏒', color: '#0077b6', two: true, lock: 6, start(api, opt) {
+reg({ id: 'hockey', name: 'Air Hockey', icon: '🏒', color: '#0077b6', two: true, start(api, opt) {
   if (!opt) return api.menu('Who is playing?', [['1 player', { p: 1 }], ['2 players · one at each end', { p: 2 }]]);
   const L = api.landscape(), LN = 880, CR = 560, W = L ? LN : CR, H = L ? CR : LN, c = api.canvas(W, H), g = c.g;
   const MR = 44, PR = 24, GW = 210, sc = [0, 0], m = [{ a: 130, b: CR / 2, va: 0, vb: 0 }, { a: LN - 130, b: CR / 2, va: 0, vb: 0 }], tg = [{ a: 130, b: CR / 2 }, { a: LN - 130, b: CR / 2 }];
@@ -1462,7 +1491,7 @@ reg({ id: 'hockey', name: 'Air Hockey', icon: '🏒', color: '#0077b6', two: tru
 } });
 
 /* ---------- Ship Hunt ---------- */
-reg({ id: 'ships', name: 'Ship Hunt', icon: '🚢', color: '#1d6fa5', two: true, lock: 10, start(api, opt) {
+reg({ id: 'ships', name: 'Ship Hunt', icon: '🚢', color: '#1d6fa5', two: true, start(api, opt) {
   if (!opt) return api.menu('Who is playing?', [['1 player', { p: 1 }], ['2 players', { p: 2 }]]);
   const N = 7, SH = [4, 3, 2, 2], nm = opt.p === 1 ? ['You', 'Computer'] : [api.pn(0), api.pn(1)]; let turn = 0, done = false;
   function fleet() {
@@ -1600,6 +1629,114 @@ function ballGame(api, full) {
 reg({ id: 'derby', name: 'Home Run Derby', icon: '⚾', color: '#2a9d8f', start(api) { ballGame(api, false); } });
 reg({ id: 'baseball', name: 'Baseball', icon: '🧢', color: '#1f6f8b', start(api) { ballGame(api, true); } });
 
+/* ---------- Games for 2 to 4 players on one iPad ---------- */
+const PCOL = ['#ff4d5e', '#3d8bfd', '#2fbf71', '#ffd23f'];
+const howMany = api => api.menu('How many players?', [['2 players', { n: 2 }], ['3 players', { n: 3 }], ['4 players', { n: 4 }]]);
+
+/* Four-Way Paddle: everyone guards one side of the square */
+reg({ id: 'square', name: 'Four-Way Paddle', icon: '🛡️', color: '#6d597a', four: true, start(api, opt) {
+  if (!opt) return howMany(api);
+  const S = 700, C = 70, PL = 150, PT = 16, PD = 30, R = 12, c = api.canvas(S, S), g = c.g, n = opt.n, sp0 = lv(280, 340, 420);
+  const pl = []; for (let i = 0; i < 4; i++) pl.push({ on: i < n, lives: lv(7, 5, 3), p: S / 2 });   // side 0 bottom, 1 top, 2 left, 3 right
+  let ball, pause = 1, over = false;
+  const upd = () => api.status(pl.map((p, i) => i < n ? `${api.pn(i)} ${p.lives > 0 ? '♥' + p.lives : 'out'}` : '').filter(Boolean).join(' · '));
+  function serve() { const act = []; pl.forEach((p, i) => { if (p.on) act.push(i); }); const a = [Math.PI / 2, -Math.PI / 2, Math.PI, 0][pick(act)] + (Math.random() - .5); ball = { x: S / 2, y: S / 2, vx: Math.cos(a) * sp0, vy: Math.sin(a) * sp0, sp: sp0 }; pause = .9; }
+  serve(); upd();
+  const mv = e => { const q = c.pos(e), d = [S - q.y, q.y, q.x, S - q.x]; let s = -1, bd = 230; for (let i = 0; i < 4; i++) if (pl[i].on && d[i] < bd) { bd = d[i]; s = i; } if (s < 0) return; pl[s].p = Math.max(C + PL / 2, Math.min(S - C - PL / 2, s < 2 ? q.x : q.y)); };
+  api.on(c.cv, 'pointerdown', mv); api.on(c.cv, 'pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) return; mv(e); });
+  function miss(s) {
+    const P = pl[s]; P.lives--; sfx.bad(); if (P.lives <= 0) P.on = false; upd();
+    const left = []; pl.forEach((p, i) => { if (p.on) left.push(i); });
+    if (left.length <= 1) { over = true; const f = api.finishN(left[0], n); api.over(f[0], f[1]); } else serve();
+  }
+  function step(dt) {
+    const b = ball; b.x += b.vx * dt; b.y += b.vy * dt;
+    for (let s = 0; s < 4; s++) {
+      const vout = [b.vy, -b.vy, -b.vx, b.vx][s]; if (vout <= 0) continue;
+      const along = s < 2 ? b.x : b.y, depth = [S - b.y, b.y, b.x, S - b.x][s], P = pl[s];
+      if (P.on && along >= C - R && along <= S - C + R) {
+        if (depth - R <= PD + PT && depth - R >= PD - 8 && Math.abs(along - P.p) < PL / 2 + R) {
+          const k = (along - P.p) / (PL / 2 + R) * .95; b.sp = Math.min(760, b.sp * 1.04); const vo = Math.cos(k) * b.sp, va = Math.sin(k) * b.sp; sfx.pop();
+          if (s === 0) { b.vy = -vo; b.vx = va; } else if (s === 1) { b.vy = vo; b.vx = va; } else if (s === 2) { b.vx = vo; b.vy = va; } else { b.vx = -vo; b.vy = va; }
+        } else if (depth < -R) { miss(s); return; }
+      } else if (depth < R) {
+        sfx.tap();
+        if (s === 0) { b.vy = -Math.abs(b.vy); b.y = S - R; } else if (s === 1) { b.vy = Math.abs(b.vy); b.y = R; } else if (s === 2) { b.vx = Math.abs(b.vx); b.x = R; } else { b.vx = -Math.abs(b.vx); b.x = S - R; }
+      }
+    }
+  }
+  function draw() {
+    g.fillStyle = '#17153d'; g.fillRect(0, 0, S, S); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 4; g.beginPath(); g.arc(S / 2, S / 2, 90, 0, 7); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 26px sans-serif';
+    for (let s = 0; s < 4; s++) {
+      const P = pl[s], hz = s < 2, e = [S, 0, 0, S][s], dir = (s === 0 || s === 3) ? -1 : 1;
+      g.fillStyle = '#5b5f8f';                                                    // corner walls
+      if (hz) { g.fillRect(0, s ? 0 : S - 10, C, 10); g.fillRect(S - C, s ? 0 : S - 10, C, 10); } else { g.fillRect(s === 2 ? 0 : S - 10, 0, 10, C); g.fillRect(s === 2 ? 0 : S - 10, S - C, 10, C); }
+      if (!P.on) { if (hz) g.fillRect(C, s ? 0 : S - 10, S - 2 * C, 10); else g.fillRect(s === 2 ? 0 : S - 10, C, 10, S - 2 * C); continue; }
+      g.fillStyle = PCOL[s]; g.globalAlpha = .13; if (hz) g.fillRect(C, s ? 0 : S - 110, S - 2 * C, 110); else g.fillRect(s === 2 ? 0 : S - 110, C, 110, S - 2 * C); g.globalAlpha = 1;
+      const pos = e + dir * (PD + PT / 2); if (hz) rr(g, P.p - PL / 2, pos - PT / 2, PL, PT, 8); else rr(g, pos - PT / 2, P.p - PL / 2, PT, PL, 8); g.fill();
+      const lp = e + dir * 84, txt = '♥'.repeat(P.lives); if (hz) g.fillText(txt, S / 2, lp); else { g.save(); g.translate(lp, S / 2); g.rotate(s === 2 ? Math.PI / 2 : -Math.PI / 2); g.fillText(txt, 0, 0); g.restore(); }
+    }
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(ball.x, ball.y, R, 0, 7); g.fill();
+  }
+  api.loop(dt => { if (!over) { if (pause > 0) pause -= dt; else for (let k = 0; k < 3 && !over && pause <= 0; k++) step(dt / 3); } draw(); });
+} });
+
+/* Quick Tap: first to tap when the right picture shows up */
+reg({ id: 'quick', name: 'Quick Tap', icon: '⚡', color: '#f08c00', four: true, start(api, opt) {
+  if (!opt) return howMany(api);
+  const n = opt.n, GOAL = lv(5, 7, 10), sc = Array(n).fill(0), pads = [], EM = ['🐸', '🍕', '🚀', '🐙', '⚽', '🌈', '🦄', '🍩', '🐢', '🎈', '🍎', '🚗'];
+  const wrap = el('div', { class: 'qt n' + n }), sig = el('div', { class: 'qsig' }), tgt = el('div', { class: 'qtgt' });
+  let target = '', cur = '', live = false, locked = [], over = false, timer = 0;
+  const paint = () => pads.forEach((p, i) => { p.textContent = api.pn(i) + '\n' + sc[i]; p.classList.toggle('lk', !!locked[i]); });
+  function round() {
+    locked = []; live = false; cur = ''; target = pick(EM); tgt.textContent = 'Tap when you see ' + target; sig.textContent = '👀'; sig.classList.remove('go'); paint(); let k = 2 + rnd(6);
+    const tick = () => {
+      if (over) return;
+      if (k-- > 0) { let d; do { d = pick(EM); } while (d === target || d === cur); cur = d; sig.textContent = d; api.timeout(tick, lv(950, 720, 520) + rnd(300)); }
+      else { cur = target; sig.textContent = target; live = true; sig.classList.add('go'); timer = api.timeout(() => { if (!live) return; live = false; cur = ''; sig.classList.remove('go'); tgt.textContent = 'Too slow! Nobody got it'; api.timeout(round, 1200); }, 2500); }
+    };
+    api.timeout(tick, 1300);
+  }
+  function tap(i) {
+    if (over || locked[i]) return;
+    if (live) {
+      live = false; cur = ''; clearTimeout(timer); sc[i]++; sfx.good(); sig.classList.remove('go'); tgt.textContent = api.pn(i) + ' got it!'; paint();
+      if (sc[i] >= GOAL) { over = true; const f = api.finishN(i, n); api.timeout(() => api.over(f[0], f[1]), 700); } else api.timeout(round, 1300);
+    } else if (cur) { sc[i] = Math.max(0, sc[i] - 1); locked[i] = true; sfx.bad(); paint(); }
+  }
+  for (let i = 0; i < n; i++) { const p = el('button', { style: 'background:' + PCOL[i] }); pads.push(p); api.on(p, 'pointerdown', () => tap(i)); wrap.appendChild(p); }
+  api.stage.appendChild(wrap); api.stage.appendChild(tgt); api.stage.appendChild(sig); api.status(`First to ${GOAL} wins · a wrong tap costs a point`); round();
+} });
+
+/* Lucky Dice: keep rolling to add points, but a 1 wipes out the turn */
+reg({ id: 'dice', name: 'Lucky Dice', icon: '🎲', color: '#8338ec', four: true, start(api, opt) {
+  if (!opt) return howMany(api);
+  const n = opt.n, GOAL = lv(30, 50, 100), sc = Array(n).fill(0), DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }; let turn = 0, pot = 0, busy = false, over = false;
+  const rows = el('div', { class: 'dsc' }), die = el('div', { class: 'die' }), info = el('div', { class: 'dinfo' }), bRoll = el('button', { class: 'big', text: '🎲 Roll' }), bKeep = el('button', { class: 'big alt', text: 'Keep points' });
+  const face = v => { die.innerHTML = ''; for (let i = 0; i < 9; i++) die.appendChild(el('i', { class: DOTS[v].indexOf(i) >= 0 ? 'on' : '' })); };
+  function paint(msg) {
+    rows.innerHTML = ''; for (let i = 0; i < n; i++) rows.appendChild(el('div', { class: 'dp' + (i === turn ? ' act' : ''), style: 'border-color:' + PCOL[i] }, el('b', { text: api.pn(i) }), el('span', { text: String(sc[i]) })));
+    info.textContent = msg || `${api.pn(turn)}'s turn · points this turn: ${pot}`; bKeep.classList.toggle('off', pot === 0);
+  }
+  api.on(bRoll, 'click', () => {
+    if (busy || over) return; busy = true; let k = 0;
+    const spin = () => {
+      if (++k < 7) { face(1 + rnd(6)); sfx.tap(); api.timeout(spin, 70); return; }
+      const v = 1 + rnd(6); face(v);
+      if (v === 1) { pot = 0; sfx.bad(); paint(`Oh no, a 1! ${api.pn(turn)} loses this turn's points`); api.timeout(() => { turn = (turn + 1) % n; busy = false; paint(); }, 1600); }
+      else { pot += v; sfx.good(); busy = false; paint(); }
+    };
+    spin();
+  });
+  api.on(bKeep, 'click', () => {
+    if (busy || over || !pot) return; sc[turn] += pot; pot = 0; sfx.good();
+    if (sc[turn] >= GOAL) { over = true; paint(api.pn(turn) + ' made it!'); const f = api.finishN(turn, n); api.timeout(() => api.over(f[0], f[1]), 700); return; }
+    turn = (turn + 1) % n; paint();
+  });
+  face(6); paint(); api.status(`First to ${GOAL} wins`); api.stage.appendChild(el('div', { class: 'dice' }, rows, die, info, el('div', { class: 'dbt' }, bRoll, bKeep)));
+} });
+
 /* ---------- Word Search ---------- */
 reg({ id: 'wsearch', name: 'Word Search', icon: '🔎', color: '#5e60ce', start(api) {
   const N = lv(8, 10, 12), NW = lv(6, 8, 10), dirs = lv([[0, 1], [1, 0]], [[0, 1], [1, 0], [1, 1]], [[0, 1], [1, 0], [1, 1], [-1, 1]]);
@@ -1661,7 +1798,7 @@ reg({ id: 'sudoku', name: 'Mini Sudoku', icon: '🧮', color: '#3a86a8', start(a
 } });
 
 /* ---------- Pixel Art ---------- */
-reg({ id: 'pixel', name: 'Pixel Art', icon: '🖼️', color: '#d6336c', lock: 3, start(api) {
+reg({ id: 'pixel', name: 'Pixel Art', icon: '🖼️', color: '#d6336c', start(api) {
   const N = 16, S = 640, CS = S / N, PAL = ['#ffffff', '#1b1f4b', '#ff4d5e', '#ff8a3d', '#ffd23f', '#2fbf71', '#3d8bfd', '#b46bff', '#ff7ac8', '#8b5a2b', '#9aa0a6', '#7fd0ff'];
   let px = store.get('pixelArt', null), cur = 1, down = false, g = null; if (!px || px.length !== N * N) px = Array(N * N).fill(0);
   const bar = el('div', { class: 'dbar' }), host = el('div', { class: 'dhost' }); api.stage.appendChild(el('div', { class: 'dood' }, bar, host));
@@ -1722,7 +1859,7 @@ reg({ id: 'story', name: 'Silly Story', icon: '🤪', color: '#e85d75', start(ap
 const TROPHY = { id: '_trophy', name: 'Trophy Room', icon: '⭐', start(api) {
   const box = el('div', { class: 'list scroll' }), total = totalStars(), max = GAMES.filter(g => STAR[g.id]).length * 3;
   box.appendChild(el('h2', { text: `⭐ ${total} of ${max} stars` }));
-  box.appendChild(el('p', { class: 'hint', text: 'Every game has 3 stars to win. Stars unlock the locked games.' }));
+  box.appendChild(el('p', { class: 'hint', text: 'Every game has 3 stars to win. Can you collect them all?' }));
   GAMES.forEach(g => {
     const S = STAR[g.id]; if (!S) return; const n = stars[g.id] || 0, lk = locked(g);
     box.appendChild(el('div', { class: 'lrow' }, el('span', { class: 'li', text: lk ? '🔒' : g.icon }), el('span', { class: 'ln' }, el('b', { text: g.name }), el('small', { text: lk ? `Unlocks at ${g.lock} stars` : S.d })), el('span', { class: 'ls', text: '★'.repeat(n) + '☆'.repeat(3 - n) })));
@@ -1734,11 +1871,12 @@ const SCORES = { id: '_scores', name: 'Scoreboard', icon: '🏆', start(api) {
   function draw() {
     box.innerHTML = ''; box.appendChild(el('h2', { text: '🏆 Who is winning?' }));
     const nr = el('div', { class: 'names' });
-    [0, 1].forEach(i => { const inp = el('input', { type: 'text', maxlength: '12', value: names[i], autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false' }); inp.addEventListener('change', () => { names[i] = inp.value.trim().slice(0, 12) || 'Player ' + (i + 1); store.set('names', names); draw(); }); nr.appendChild(inp); });
-    box.appendChild(nr); box.appendChild(el('p', { class: 'hint', text: 'Tap a name to change it. Every 2-player game adds a win here.' }));
-    let a = 0, b = 0;
-    GAMES.filter(g => g.two).forEach(g => { const t = tally[g.id] || [0, 0]; a += t[0]; b += t[1]; box.appendChild(el('div', { class: 'lrow' }, el('span', { class: 'li', text: g.icon }), el('span', { class: 'ln' }, el('b', { text: g.name })), el('span', { class: 'ls', text: t[0] + '  –  ' + t[1] }))); });
-    box.appendChild(el('div', { class: 'lrow tot' }, el('span', { class: 'li', text: a === b ? '🤝' : '👑' }), el('span', { class: 'ln' }, el('b', { text: a === b ? 'All tied up' : (a > b ? names[0] : names[1]) + ' is ahead' })), el('span', { class: 'ls', text: a + '  –  ' + b })));
+    [0, 1, 2, 3].forEach(i => { const inp = el('input', { type: 'text', maxlength: '12', value: names[i], autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false' }); inp.addEventListener('change', () => { names[i] = inp.value.trim().slice(0, 12) || 'Player ' + (i + 1); store.set('names', names); draw(); }); nr.appendChild(inp); });
+    box.appendChild(nr); box.appendChild(el('p', { class: 'hint', text: 'Tap a name to change it. Players 3 and 4 are for the 2–4 player games.' }));
+    const tot = [0, 0, 0, 0];
+    GAMES.filter(g => g.two || g.four).forEach(g => { const t = tally[g.id] || [], k = g.four ? 4 : 2, v = []; for (let i = 0; i < k; i++) { v.push(t[i] || 0); tot[i] += t[i] || 0; } box.appendChild(el('div', { class: 'lrow' }, el('span', { class: 'li', text: g.icon }), el('span', { class: 'ln' }, el('b', { text: g.name })), el('span', { class: 'ls', text: v.join(' – ') }))); });
+    const top = Math.max.apply(null, tot), lead = tot.map((v, i) => v === top ? i : -1).filter(i => i >= 0);
+    box.appendChild(el('div', { class: 'lrow tot' }, el('span', { class: 'li', text: lead.length > 1 ? '🤝' : '👑' }), el('span', { class: 'ln' }, el('b', { text: top === 0 ? 'No wins yet' : lead.length > 1 ? 'Tied: ' + lead.map(i => names[i]).join(' and ') : names[lead[0]] + ' is ahead' }), el('small', { text: 'Total wins, in the order of the names above' })), el('span', { class: 'ls', text: tot.join(' – ') })));
     box.appendChild(el('button', { class: 'big', text: match ? `Best of 5 is on: ${match[0]} – ${match[1]} (tap to stop)` : 'Start a best-of-5 match', onclick() { sfx.tap(); match = match ? null : [0, 0]; store.set('match', match); draw(); } }));
     box.appendChild(el('button', { class: 'big alt', text: armed ? 'Tap again to erase all wins' : 'Reset the scoreboard', onclick() { if (!armed) { armed = true; sfx.tap(); draw(); return; } Object.keys(tally).forEach(k => delete tally[k]); store.set('tally', tally); match = null; store.set('match', null); armed = false; sfx.pop(); draw(); } }));
   }
