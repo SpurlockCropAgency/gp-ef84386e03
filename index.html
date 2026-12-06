@@ -292,6 +292,11 @@ input{-webkit-user-select:text;user-select:text;font:inherit}
 .dc.num{font-size:22px;font-weight:800}
 .dc.dn{opacity:.3}
 
+/* v6: your own photos in color by number */
+.cbp.c3{grid-template-columns:repeat(3,calc(var(--u)*30));gap:calc(var(--u)*1.6)}
+.cbp.c3 .big{font-size:calc(var(--u)*3.2);padding:calc(var(--u)*1.7) calc(var(--u)*1)}
+.addp{display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+
 </style>
 </head>
 <body>
@@ -319,7 +324,7 @@ input{-webkit-user-select:text;user-select:text;font:inherit}
 </div>
 <script>
 'use strict';
-const VERSION = 'v5';
+const VERSION = 'v6';
 const $ = s => document.querySelector(s);
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -394,7 +399,7 @@ const STAR = {
   lights: { t: [2, 5, 10], d: 'Clear level 2, 5 and 10' }, sudoku: { t: [1, 3, 6], d: 'Solve 1, 3 and 6 puzzles' },
   wsearch: { t: [1, 3, 6], d: 'Finish 1, 3 and 6 puzzles' }, copy: { t: [4, 8, 12], d: 'Copy 4, 8 and 12 in a row' },
   math: { t: [8, 15, 25], d: 'Get 8, 15 and 25 right in a minute' }, word: { t: [2, 4, 7], d: 'Guess 2, 4 and 7 words in a row' },
-  cbn: { t: [1, 4, 10], d: 'Finish 1, 4 and all 10 pictures' }
+  cbn: { t: [1, 4, 10], d: 'Finish 1, 4 and 10 pictures' }
 };
 const ORDER = ['memory', 'ttt', 'four', 'dots', 'checkers', 'paddle', 'hockey', 'ships', 'square', 'quick', 'dice', 'snake', 'brick', 'bee', 'balloon', 'bop', 'derby', 'baseball', 'pro', 'golf', 'maze', 'boxes', 'lemonade', 'smash', 'slide', 'lights', 'sudoku', 'wsearch', 'copy', 'math', 'word', 'story', 'doodle', 'pixel', 'cbn'];
 
@@ -1747,40 +1752,79 @@ reg({ id: 'dice', name: 'Lucky Dice', icon: '🎲', color: '#8338ec', four: true
 } });
 
 /* ---------- Color by Number ---------- */
-reg({ id: 'cbn', name: 'Color by Number', icon: '🖍️', color: '#20a39e', start(api, opt) {
-  const done = store.get('cbnDone', {}), nDone = () => Object.keys(done).length;
-  if (!opt) {
-    const m = el('div', { class: 'menu' }, el('h2', { text: 'Pick a picture' })), gr = el('div', { class: 'cbp' });
-    CBN.forEach((p, i) => gr.appendChild(el('button', { class: 'big alt', text: (done[i] ? '✅ ' : '') + p.icon + ' ' + p.name, onclick() { sfx.tap(); api.restart({ i }); } })));
-    m.appendChild(gr); api.stage.appendChild(m); api.status(`${nDone()} of ${CBN.length} finished`); return;
+/* Turns a photo into a color-by-number grid right on the device. Nothing is uploaded; the grid is kept in this iPad's storage. */
+function photoToGrid(img, NC, NR, K) {
+  const M = 4, cv = document.createElement('canvas'), ar = NC / NR, sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height; let cw = sw, ch = sw / ar; if (ch > sh) { ch = sh; cw = sh * ar; } cw *= .7; ch *= .7;   // zoom in a little so faces fill the picture
+  cv.width = NC * M; cv.height = NR * M; const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(img, (sw - cw) / 2, (sh - ch) * .42, cw, ch, 0, 0, NC * M, NR * M);
+  const d = x.getImageData(0, 0, NC * M, NR * M).data, n = NC * NR, px = [], wt = [];
+  for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
+    let R = 0, G = 0, B = 0; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const o = ((r * M + j) * NC * M + c * M + i) * 4; R += d[o]; G += d[o + 1]; B += d[o + 2]; }
+    px.push([R / 16, G / 16, B / 16]); const dx = (c - NC / 2) / (NC * .25), dy = (r - NR * .42) / (NR * .25); wt.push(1 + 2.5 * Math.exp(-(dx * dx + dy * dy)));
   }
-  const P = CBN[opt.i], N = 16, S = 640, CS = S / N, cells = P.rows.join('').split('').map(Number), key = 'cbn_' + opt.i;
-  let fill = store.get(key, null), cur = 0, down = false, finished = false, g = null; if (!fill || fill.length !== N * N) fill = Array(N * N).fill(0);
+  const raw = px.map(p => p.slice());                         // sharpen a little so eyes and smiles survive
+  for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) { const a = [0, 0, 0]; let k = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const rr2 = r + j, cc = c + i; if (rr2 < 0 || cc < 0 || rr2 >= NR || cc >= NC) continue; const q = raw[rr2 * NC + cc]; a[0] += q[0]; a[1] += q[1]; a[2] += q[2]; k++; } const o = raw[r * NC + c]; for (let z = 0; z < 3; z++) px[r * NC + c][z] = Math.max(0, Math.min(255, o[z] + .9 * (o[z] - a[z] / k))); }
+  const lum = p => p[0] * .3 + p[1] * .59 + p[2] * .11, sorted = px.slice().sort((a, b) => lum(a) - lum(b)), cen = []; for (let k = 0; k < K; k++) cen.push(sorted[Math.floor((k + .5) * n / K)].slice());
+  const lab = Array(n).fill(0);
+  for (let it = 0; it < 18; it++) {
+    for (let i = 0; i < n; i++) { let bd = 1e12, bk = 0; for (let k = 0; k < K; k++) { const a = px[i][0] - cen[k][0], b = px[i][1] - cen[k][1], c2 = px[i][2] - cen[k][2], dd = a * a + b * b + c2 * c2; if (dd < bd) { bd = dd; bk = k; } } lab[i] = bk; }
+    const sum = cen.map(() => [0, 0, 0, 0]); for (let i = 0; i < n; i++) { const s = sum[lab[i]], w = wt[i]; s[0] += px[i][0] * w; s[1] += px[i][1] * w; s[2] += px[i][2] * w; s[3] += w; }
+    sum.forEach((s, k) => { if (s[3]) cen[k] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
+  }
+  for (let pass = 0; pass < 2; pass++) {                      // tidy single stray squares
+    const out = lab.slice();
+    for (let i = 0; i < n; i++) { const c = i % NC, r = Math.floor(i / NC), nb = []; if (c) nb.push(lab[i - 1]); if (c < NC - 1) nb.push(lab[i + 1]); if (r) nb.push(lab[i - NC]); if (r < NR - 1) nb.push(lab[i + NC]); if (nb.indexOf(lab[i]) >= 0) continue; const cnt = {}; let top = -1, tc = 0; nb.forEach(v => { cnt[v] = (cnt[v] || 0) + 1; if (cnt[v] > tc) { tc = cnt[v]; top = v; } }); if (tc >= 3) out[i] = top; }
+    for (let i = 0; i < n; i++) lab[i] = out[i];
+  }
+  const count = cen.map(() => 0); lab.forEach(v => { count[v]++; }); const order = cen.map((_, k) => k).filter(k => count[k]).sort((a, b) => count[b] - count[a]), map = {}; order.forEach((k, i) => { map[k] = i; });
+  const hex = v => ('0' + Math.round(v).toString(16)).slice(-2), rows = []; for (let r = 0; r < NR; r++) { let s = ''; for (let c = 0; c < NC; c++) s += map[lab[r * NC + c]].toString(36); rows.push(s); }
+  return { pal: order.map(k => '#' + hex(cen[k][0]) + hex(cen[k][1]) + hex(cen[k][2])), rows };
+}
+reg({ id: 'cbn', name: 'Color by Number', icon: '🖍️', color: '#20a39e', start(api, opt) {
+  const done = store.get('cbnDone', {}), nDone = () => Object.keys(done).length, mine = store.get('cbnMine', []);
+  if (!opt) {
+    const m = el('div', { class: 'menu' }, el('h2', { text: 'Pick a picture' })), gr = el('div', { class: 'cbp c3' });
+    CBN.forEach((p, i) => gr.appendChild(el('button', { class: 'big alt', text: (done[i] ? '✅ ' : '') + p.icon + ' ' + p.name, onclick() { sfx.tap(); api.restart({ i }); } })));
+    mine.forEach(p => gr.appendChild(el('button', { class: 'big alt', text: (done['m' + p.id] ? '✅ ' : '') + '📷 ' + p.name, onclick() { sfx.tap(); api.restart({ m: p.id }); } })));
+    if (mine.length < 6) {
+      const inp = el('input', { type: 'file', accept: 'image/*', style: 'position:absolute;opacity:0;width:1px;height:1px' });
+      inp.addEventListener('change', () => {
+        const f = inp.files && inp.files[0]; if (!f) return; api.status('Making your picture…'); const url = URL.createObjectURL(f), img = new Image();
+        img.onload = () => { try { const sz = lv([20, 25, 8], [24, 30, 10], [32, 40, 12]), gd = photoToGrid(img, sz[0], sz[1], sz[2]), id = Date.now(); let num = 1; while (mine.some(q => q.name === 'My photo ' + num)) num++; mine.push({ id, name: 'My photo ' + num, pal: gd.pal, rows: gd.rows }); store.set('cbnMine', mine); URL.revokeObjectURL(url); sfx.good(); api.restart({ m: id }); } catch (e) { api.status('Sorry, that picture did not work. Try another one.'); } };
+        img.onerror = () => api.status('Sorry, that picture did not open. Try another one.'); img.src = url;
+      });
+      gr.appendChild(el('label', { class: 'big addp' }, '➕ Add a photo', inp));
+    }
+    m.appendChild(gr); api.stage.appendChild(m); api.status(`${nDone()} of ${CBN.length + mine.length} finished`); return;
+  }
+  const own = opt.m != null, P = own ? mine.filter(q => q.id === opt.m)[0] : CBN[opt.i], dk = own ? 'm' + opt.m : opt.i; if (!P) return api.restart(null);
+  const NC = P.rows[0].length, NR = P.rows.length, CS = 40, SW = NC * CS, SH = NR * CS, cells = P.rows.join('').split('').map(ch => parseInt(ch, 36)), key = 'cbn_' + dk;
+  let fill = store.get(key, null), cur = 0, down = false, finished = false, g = null; if (!fill || fill.length !== NC * NR) fill = Array(NC * NR).fill(0);
   const left = k => cells.reduce((a, v, i) => a + (v === k && !fill[i] ? 1 : 0), 0), dark = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) < 140; };
   const bar = el('div', { class: 'dbar' }), host = el('div', { class: 'dhost' }), btns = []; api.stage.appendChild(el('div', { class: 'dood' }, bar, host));
   P.pal.forEach((cl, k) => { const b = el('button', { class: 'dc num', style: `background:${cl};color:${dark(cl) ? '#fff' : '#1b1f4b'}`, text: String(k + 1) }); btns.push(b); api.on(b, 'pointerdown', () => { cur = k; sfx.tap(); draw(); }); bar.appendChild(b); });
-  const tr = el('button', { class: 'dc', text: '🗑️' }); api.on(tr, 'pointerdown', () => { if (finished) return; fill = Array(N * N).fill(0); store.set(key, fill); cur = 0; sfx.pop(); draw(); }); bar.appendChild(tr);
-  const c = api.canvas(S, S, { host, pad: 4 }); g = c.g;
+  const tr = el('button', { class: 'dc', text: '🗑️' }); api.on(tr, 'pointerdown', () => { if (finished) return; fill = Array(NC * NR).fill(0); store.set(key, fill); cur = 0; sfx.pop(); draw(); }); bar.appendChild(tr);
+  if (own) { let armed = false; const del = el('button', { class: 'dc', text: '❌' }); api.on(del, 'pointerdown', () => { if (!armed) { armed = true; sfx.tap(); api.status('Tap ❌ again to delete this photo picture'); return; } store.set('cbnMine', mine.filter(q => q.id !== opt.m)); delete done[dk]; store.set('cbnDone', done); store.set(key, null); sfx.pop(); api.restart(null); }); bar.appendChild(del); }
+  const c = api.canvas(SW, SH, { host, pad: 4 }); g = c.g;
   function draw() {
     btns.forEach((b, k) => { b.classList.toggle('sel', k === cur && !finished); b.classList.toggle('dn', left(k) === 0); });
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let i = 0; i < N * N; i++) {
-      const x = (i % N) * CS, y = Math.floor(i / N) * CS, k = cells[i];
+    for (let i = 0; i < NC * NR; i++) {
+      const x = (i % NC) * CS, y = Math.floor(i / NC) * CS, k = cells[i];
       if (fill[i] || finished) { g.fillStyle = P.pal[k]; g.fillRect(x, y, CS, CS); continue; }
       g.fillStyle = k === cur ? '#dfe3ff' : '#f6f6fa'; g.fillRect(x, y, CS, CS);
       g.fillStyle = k === cur ? '#1b1f4b' : '#a6abc9'; g.font = (k === cur ? '800 ' : '600 ') + '20px sans-serif'; g.fillText(k + 1, x + CS / 2, y + CS / 2 + 1);
     }
-    if (!finished) { g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 1; g.beginPath(); for (let q = 1; q < N; q++) { g.moveTo(q * CS, 0); g.lineTo(q * CS, S); g.moveTo(0, q * CS); g.lineTo(S, q * CS); } g.stroke(); }
+    if (!finished) { g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 1; g.beginPath(); for (let q = 1; q < NC; q++) { g.moveTo(q * CS, 0); g.lineTo(q * CS, SH); } for (let q = 1; q < NR; q++) { g.moveTo(0, q * CS); g.lineTo(SW, q * CS); } g.stroke(); }
     api.status(finished ? P.name : `${P.name} · color ${cur + 1}: ${left(cur)} left`);
   }
   function paint(e, first) {
-    if (finished) return; const p = c.pos(e), q = Math.floor(p.x / CS), r = Math.floor(p.y / CS); if (q < 0 || q >= N || r < 0 || r >= N) return; const i = r * N + q; if (fill[i]) return;
+    if (finished) return; const p = c.pos(e), q = Math.floor(p.x / CS), r = Math.floor(p.y / CS); if (q < 0 || q >= NC || r < 0 || r >= NR) return; const i = r * NC + q; if (fill[i]) return;
     if (cells[i] !== cur) { if (first) sfx.bad(); return; }
     fill[i] = 1; sfx.pop();
     if (left(cur) === 0) { sfx.good(); for (let k = 1; k <= P.pal.length; k++) { const nx = (cur + k) % P.pal.length; if (left(nx) > 0) { cur = nx; break; } } }
     if (fill.every(v => v)) {
-      finished = true; done[opt.i] = 1; store.set('cbnDone', done); store.set(key, null); api.prog(nDone()); sfx.win(); draw();
-      api.timeout(() => api.over(`${P.icon} You finished the ${P.name}!`, `${nDone()} of ${CBN.length} pictures done`, { label: 'Pick another picture', opt: null }), 2800); return;
+      finished = true; done[dk] = 1; store.set('cbnDone', done); store.set(key, null); api.prog(nDone()); sfx.win(); draw();
+      api.timeout(() => api.over(own ? `📷 You finished ${P.name}!` : `${P.icon} You finished the ${P.name}!`, `${nDone()} of ${CBN.length + mine.length} pictures done`, { label: 'Pick another picture', opt: null }), 2800); return;
     }
     draw();
   }
